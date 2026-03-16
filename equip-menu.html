@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>설비 정보 선택 – DMI Factory</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;}
+    :root{
+      --bg-main:#020617;
+      --bg-panel:#020617;
+      --bg-list:#020617;
+      --border-subtle:#1f2937;
+      --accent:#22c55e;
+      --accent-soft:rgba(34,197,94,0.12);
+      --accent-border:rgba(34,197,94,0.4);
+      --fg-main:#e5e7eb;
+      --fg-muted:#9ca3af;
+    }
+    body{
+      min-height:100vh;
+      font-family:"Pretendard","Noto Sans KR",system-ui,-apple-system,Segoe UI,Roboto,Arial,"Malgun Gothic",sans-serif;
+      background:radial-gradient(circle at top left,#111827 0,#020617 45%,#000 100%);
+      color:var(--fg-main);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+
+    .page-wrap{
+      width:100%;
+      max-width:1100px;
+      background:linear-gradient(135deg,rgba(15,23,42,0.98),rgba(15,23,42,1));
+      border-radius:3px;
+      border:1px solid rgba(148,163,184,0.28);
+      box-shadow:
+        0 32px 110px rgba(0,0,0,0.7),
+        0 0 0 1px rgba(15,23,42,0.9) inset;
+      padding:18px 20px 18px;
+      position:relative;
+      overflow:hidden;
+    }
+
+    /* 상단 바 */
+    .top-bar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:14px;
+      font-size:12px;
+      color:var(--fg-muted);
+    }
+    .top-left{
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+    .crumb{
+      opacity:0.85;
+    }
+    .crumb + .crumb::before{
+      content:"/";
+      margin:0 4px;
+      opacity:0.5;
+    }
+    .dot{
+      width:8px;
+      height:8px;
+      border-radius:999px;
+      background:var(--accent);
+      box-shadow:0 0 0 4px rgba(34,197,94,0.18);
+    }
+
+    .btn-back{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:5px 9px;
+      border-radius:999px;
+      border:1px solid rgba(148,163,184,0.45);
+      background:rgba(15,23,42,0.92);
+      color:var(--fg-muted);
+      font-size:12px;
+      cursor:pointer;
+      transition:all .15s ease-out;
+    }
+    .btn-back span.icon{
+      font-size:13px;
+    }
+    .btn-back:hover{
+      color:var(--fg-main);
+      border-color:rgba(148,163,184,0.9);
+      background:rgba(15,23,42,1);
+      transform:translateY(-1px);
+    }
+
+    /* 헤더 */
+    .header{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:18px;
+      margin-bottom:16px;
+    }
+    .header-main{
+      flex:1;
+      min-width:0;
+    }
+    .equip-chip{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:3px 9px;
+      border-radius:999px;
+      background:rgba(15,23,42,0.96);
+      border:1px solid rgba(55,65,81,0.85);
+      font-size:11px;
+      color:var(--fg-muted);
+      margin-bottom:6px;
+    }
+    .equip-pill{
+      padding:2px 8px;
+      border-radius:999px;
+      background:var(--accent-soft);
+      border:1px solid var(--accent-border);
+      color:var(--accent);
+      font-weight:600;
+      font-size:11px;
+    }
+    .equip-name{
+      font-size:24px;
+      font-weight:700;
+      letter-spacing:0.03em;
+      margin-bottom:4px;
+      color:#f9fafb;
+      white-space:nowrap;
+      text-overflow:ellipsis;
+      overflow:hidden;
+    }
+    .equip-meta{
+      display:flex;
+      flex-wrap:wrap;
+      gap:6px;
+      font-size:11px;
+      color:var(--fg-muted);
+    }
+    .meta-badge{
+      padding:2px 8px;
+      border-radius:999px;
+      border:1px solid rgba(55,65,81,0.9);
+      background:rgba(15,23,42,0.95);
+    }
+
+    .header-side{
+      text-align:right;
+      font-size:11px;
+      color:var(--fg-muted);
+    }
+    .header-side strong{
+      color:var(--accent);
+      font-size:12px;
+      letter-spacing:0.07em;
+    }
+
+    .divider{
+      height:1px;
+      background:linear-gradient(to right,transparent,rgba(148,163,184,0.8),transparent);
+      margin-bottom:14px;
+    }
+
+    /* 메인 레이아웃 2컬럼 */
+    .main-layout{
+      display:grid;
+      grid-template-columns:280px minmax(0,1fr);
+      gap:18px;
+    }
+
+    /* 왼쪽 리스트 */
+    .left-panel{
+      background:radial-gradient(circle at top left,#020617,#020617 55%,#000 100%);
+      border-radius:3px;
+      border:1px solid rgba(55,65,81,0.9);
+      padding:10px;
+      box-shadow:0 18px 60px rgba(0,0,0,0.65);
+    }
+    .left-title{
+      font-size:12px;
+      color:var(--fg-muted);
+      margin-bottom:6px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .left-title span.badge{
+      font-size:11px;
+      padding:2px 7px;
+      border-radius:999px;
+      border:1px solid rgba(55,65,81,0.9);
+      color:var(--fg-muted);
+    }
+
+    .menu-list{
+      list-style:none;
+      margin:0;
+      padding:4px 0 0;
+      display:flex;
+      flex-direction:column;
+      gap:5px;
+    }
+
+    .menu-item{
+      position:relative;
+      border-radius:12px;
+      padding:7px 9px;
+      cursor:pointer;
+      border:1px solid transparent;
+      display:flex;
+      align-items:center;
+      gap:8px;
+      transition:all .15s ease-out;
+      font-size:13px;
+      color:var(--fg-muted);
+    }
+    .menu-item::before{
+      content:"";
+      width:17px;
+      text-align:center;
+      font-size:11px;
+      color:#9ca3af;
+    }
+    .menu-item[data-doc-type="work-standard"]::before{content:"01";}
+    .menu-item[data-doc-type="self-check"]::before{content:"02";}
+    .menu-item[data-doc-type="daily-maint"]::before{content:"03";}
+    .menu-item[data-doc-type="machine-info"]::before{content:"04";}
+
+    .menu-icon{
+      width:24px;
+      height:24px;
+      border-radius:7px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:15px;
+      background:rgba(31,41,55,0.9);
+      border:1px solid rgba(55,65,81,0.9);
+      flex-shrink:0;
+    }
+    .menu-text-main{
+      flex:1;
+      min-width:0;
+    }
+    .menu-title{
+      font-size:13px;
+      font-weight:600;
+      color:#e5e7eb;
+      margin-bottom:1px;
+    }
+    .menu-sub{
+      font-size:11px;
+      color:var(--fg-muted);
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .menu-right{
+      font-size:11px;
+      color:var(--fg-muted);
+      opacity:0.7;
+    }
+
+    .menu-item:hover{
+      border-color:rgba(148,163,184,0.7);
+      background:radial-gradient(circle at left,rgba(34,197,94,0.18),rgba(15,23,42,0.98));
+      transform:translateY(-1px);
+    }
+    .menu-item.active{
+      border-color:var(--accent-border);
+      background: radial-gradient(circle at left,rgba(34,197,94,0.25),rgba(15,23,42,0.98));
+      color:var(--fg-main);
+    }
+    .menu-item.active .menu-title{
+      color:#f9fafb;
+    }
+    .menu-item.active .menu-icon{
+      background:var(--accent-soft);
+      border-color:var(--accent-border);
+      color:var(--accent);
+    }
+
+    /* 오른쪽 상세 패널 */
+    .right-panel{
+      background:radial-gradient(circle at top left,rgba(15,23,42,0.7),rgba(15,23,42,1));
+      border-radius:3px;
+      border:1px solid rgba(55,65,81,0.9);
+      padding:14px 16px 12px;
+      box-shadow:0 18px 60px rgba(0,0,0,0.8);
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+
+    .right-label{
+      font-size:11px;
+      color:var(--fg-muted);
+      text-transform:uppercase;
+      letter-spacing:0.15em;
+    }
+    .detail-title{
+      font-size:17px;
+      font-weight:600;
+      margin-bottom:4px;
+    }
+    .detail-desc{
+      font-size:13px;
+      color:var(--fg-muted);
+      line-height:1.5;
+      margin-bottom:6px;
+    }
+
+    .detail-meta{
+      display:flex;
+      flex-wrap:wrap;
+      gap:6px;
+      font-size:11px;
+      color:var(--fg-muted);
+      margin-bottom:10px;
+    }
+    .detail-chip{
+      padding:3px 8px;
+      border-radius:999px;
+      border:1px solid rgba(55,65,81,0.9);
+      background:rgba(15,23,42,0.98);
+    }
+
+    .detail-bottom{
+      margin-top:auto;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      font-size:11px;
+      color:var(--fg-muted);
+    }
+    .detail-bottom span.highlight{
+      color:var(--accent);
+    }
+
+    .btn-open{
+      padding:6px 14px 7px 14px;
+      border-radius:999px;
+      border:none;
+      background:var(--accent);
+      color:#022c22;
+      font-size:12px;
+      font-weight:600;
+      letter-spacing:0.08em;
+      text-transform:uppercase;
+      cursor:pointer;
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      box-shadow:0 12px 40px rgba(34,197,94,0.45);
+      transition:all .15s ease-out;
+      white-space:nowrap;
+    }
+    .btn-open span.icon{
+      font-size:12px;
+    }
+    .btn-open:hover{
+      filter:brightness(1.05);
+      transform:translateY(-1px);
+      box-shadow:0 16px 60px rgba(34,197,94,0.6);
+    }
+
+    /* 하단 안내 */
+    .page-footer{
+      margin-top:10px;
+      font-size:11px;
+      color:var(--fg-muted);
+      text-align:right;
+      opacity:0.8;
+    }
+
+    @media (max-width:900px){
+      body{padding:12px;}
+      .page-wrap{padding:16px 14px;}
+      .main-layout{
+        grid-template-columns:1fr;
+      }
+      .header{
+        flex-direction:column;
+      }
+      .header-side{text-align:left;}
+    }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+  <!-- 상단 바 -->
+  <div class="top-bar">
+    <div class="top-left">
+      <span class="dot"></span>
+      <span class="crumb">DMI Factory</span>
+      <span class="crumb">공장 1동</span>
+      <span class="crumb">설비 정보 선택</span>
+    </div>
+    <button class="btn-back" type="button" id="btnBack">
+      <span class="icon">←</span>
+      <span>레이아웃으로 돌아가기</span>
+    </button>
+  </div>
+
+  <!-- 헤더 -->
+  <div class="header">
+    <div class="header-main">
+      <div class="equip-chip">
+        선택 설비
+        <span class="equip-pill" data-role="equip-pill">EQUIP-1</span>
+      </div>
+      <div class="equip-name" data-role="equip-name">설비 이름 로딩 중…</div>
+      <div class="equip-meta">
+        <div class="meta-badge" data-role="equip-type">설비 타입: 미분류</div>
+        <div class="meta-badge">공장 1동 · 용접/조립 라인</div>
+      </div>
+    </div>
+    <div class="header-side">
+      <div><strong>EQUIP CENTER</strong></div>
+      <div>작업표준서 · 자주검사 · 일상점검 · 설비정보를 한 번에 선택</div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- 메인 영역: 좌측 리스트 + 우측 상세 -->
+  <div class="main-layout">
+    <!-- 왼쪽: 유형 리스트 -->
+    <aside class="left-panel">
+      <div class="left-title">
+        <span>먼저 확인할 정보 유형</span>
+        <span class="badge">4개 유형</span>
+      </div>
+      <ul class="menu-list">
+        <li class="menu-item active" data-doc-type="work-standard">
+          <div class="menu-icon">📘</div>
+          <div class="menu-text-main">
+            <div class="menu-title">작업표준서</div>
+            <div class="menu-sub">작업 단계·안전·품질 기준</div>
+          </div>
+          <div class="menu-right">STD</div>
+        </li>
+        <li class="menu-item" data-doc-type="self-check">
+          <div class="menu-icon">✅</div>
+          <div class="menu-text-main">
+            <div class="menu-title">자주검사 체크시트</div>
+            <div class="menu-sub">작업자 치수·외관·기능 검사</div>
+          </div>
+          <div class="menu-right">QA</div>
+        </li>
+        <li class="menu-item" data-doc-type="daily-maint">
+          <div class="menu-icon">🛠️</div>
+          <div class="menu-text-main">
+            <div class="menu-title">설비 일상점검</div>
+            <div class="menu-sub">윤활·청소·이상 유무 점검</div>
+          </div>
+          <div class="menu-right">PM</div>
+        </li>
+        <li class="menu-item" data-doc-type="machine-info">
+          <div class="menu-icon">🔍</div>
+          <div class="menu-text-main">
+            <div class="menu-title">마이머신 (설비정보)</div>
+            <div class="menu-sub">스펙·위치·통신/IO·이력</div>
+          </div>
+          <div class="menu-right">MASTER</div>
+        </li>
+      </ul>
+    </aside>
+
+    <!-- 오른쪽: 상세 설명/열기 -->
+    <section class="right-panel">
+      <div class="right-label">SELECTED TYPE</div>
+      <div class="detail-title" data-role="detail-title">작업표준서</div>
+      <div class="detail-desc" data-role="detail-desc">
+        이 설비에서 수행되는 작업 단계, 안전 주의사항, 품질 기준을 표준화된 문서로 확인합니다.
+      </div>
+
+      <div class="detail-meta">
+        <span class="detail-chip" data-role="detail-chip-1">대표 용도: 신규 투입자 교육 · 감리 대응</span>
+        <span class="detail-chip" data-role="detail-chip-2">작성 주기: 변경 시 · 연 1회 이상 검토</span>
+        <span class="detail-chip" data-role="detail-chip-3">형식: PDF · 이미지 · HTML</span>
+      </div>
+
+      <div class="detail-bottom">
+        <div>
+          선택된 설비: <span class="highlight" data-role="summary-equip">EQUIP-1</span><br/>
+          선택된 정보 유형: <span class="highlight" data-role="summary-type">작업표준서</span>
+        </div>
+        <button class="btn-open" type="button" id="btnOpen">
+          <span>선택 유형 열기</span>
+          <span class="icon">↗</span>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <div class="page-footer">
+    ※ 각 유형의 서류들은 <strong>회사 규정상 확인이 불가능</strong>합니다.
+  </div>
+</div>
+
+<script>
+  (function(){
+    // ===== URL 파라미터에서 equip 읽기 =====
+    const params = new URLSearchParams(window.location.search);
+    const equipName = params.get('equip') || '미지정 설비';
+
+    const $equipName    = document.querySelector('[data-role="equip-name"]');
+    const $equipPill    = document.querySelector('[data-role="equip-pill"]');
+    const $equipType    = document.querySelector('[data-role="equip-type"]');
+    const $summaryEquip = document.querySelector('[data-role="summary-equip"]');
+
+    if ($equipName)    $equipName.textContent    = equipName;
+    if ($equipPill)    $equipPill.textContent    = equipName;
+    if ($summaryEquip) $summaryEquip.textContent = equipName;
+
+    // 타입 분류 (로봇·용접 / 조립)
+    const isWeldEquip = /R-/.test(equipName);
+    if ($equipType) {
+      $equipType.textContent = isWeldEquip
+        ? '설비 타입: 로봇 · 용접 설비'
+        : '설비 타입: 조립 설비';
+    }
+
+    // ===== 상세 정보 + 라우트 맵 =====
+    const detailMap = {
+      'work-standard': {
+        title: '작업표준서',
+        desc : '이 설비에서 수행되는 작업 단계, 안전 주의사항, 품질 기준을 표준화된 문서로 확인합니다.',
+        chips: [
+          '대표 용도: 신규 투입자 교육 · 감리 대응',
+          '작성 주기: 변경 시 · 연 1회 이상 검토',
+          '형식: PDF · 이미지 · HTML'
+        ],
+        // ★ 라우팅 정보
+        route: {
+          weld:    'http://127.0.0.1:5500/index.html',  // 용접설비(R-)
+          assembly:'http://127.0.0.1:5500/index.html'   // 조립설비
+        }
+      },
+      'self-check': {
+        title: '자주검사 체크시트',
+        desc : '작업자가 교대·일일 단위로 확인해야 하는 치수, 외관, 기능 항목을 체크리스트 형식으로 관리합니다.',
+        chips: [
+          '대표 용도: 작업자 자주검사 결과 기록',
+          '주기: 교대별 · 일일',
+          '형식: 체크리스트 · Web 입력'
+        ],
+        // 아직 연결 안 함 → 나중에 채워 넣을 용도
+        route: {
+          weld:    'http://127.0.0.1:5500/index.html',
+          assembly:'http://127.0.0.1:5500/index.html'
+        }
+      },
+      'daily-maint': {
+        title: '설비 일상점검',
+        desc : '윤활, 청소, 이상 소음 등 설비 상태를 일상적으로 점검하는 항목과 이력 데이터를 조회합니다.',
+        chips: [
+          '대표 용도: 고장 예방 · TPM 활동',
+          '주기: 일간 · 주간 · 월간',
+          '형식: 점검표 · 이력 조회'
+        ],
+        route: {
+          weld:    'http://127.0.0.1:5500/index.html',
+          assembly:'http://127.0.0.1:5500/index.html'
+        }
+      },
+      'machine-info': {
+        title: '마이머신 (설비정보)',
+        desc : '설비 기본 스펙, 제조사, 설치 위치, 주요 부품, 통신/IO 정보 등 마스터 데이터를 조회합니다.',
+        chips: [
+          '대표 용도: 설비 스펙/이력 조회',
+          '포함 정보: 제조사 · 설치일 · 위치',
+          '추가: IO 맵 · 통신 파라미터'
+        ],
+        route: {
+          weld:    'http://127.0.0.1:5500/index.html',
+          assembly:'http://127.0.0.1:5500/index.html'
+        }
+      }
+    };
+
+    const detailTitle = document.querySelector('[data-role="detail-title"]');
+    const detailDesc  = document.querySelector('[data-role="detail-desc"]');
+    const chip1       = document.querySelector('[data-role="detail-chip-1"]');
+    const chip2       = document.querySelector('[data-role="detail-chip-2"]');
+    const chip3       = document.querySelector('[data-role="detail-chip-3"]');
+    const summaryType = document.querySelector('[data-role="summary-type"]');
+
+    function setDetail(docType){
+      const info = detailMap[docType];
+      if (!info) return;
+
+      if (detailTitle) detailTitle.textContent = info.title;
+      if (detailDesc)  detailDesc.textContent  = info.desc;
+      if (chip1) chip1.textContent = info.chips[0] || '';
+      if (chip2) chip2.textContent = info.chips[1] || '';
+      if (chip3) chip3.textContent = info.chips[2] || '';
+      if (summaryType) summaryType.textContent = info.title;
+    }
+
+    // 초기: 작업표준서
+    let currentDocType = 'work-standard';
+    setDetail(currentDocType);
+
+    // 메뉴 클릭 처리
+    const menuItems = document.querySelectorAll('.menu-item');
+    menuItems.forEach(item => {
+      item.addEventListener('click', () => {
+        menuItems.forEach(m => m.classList.remove('active'));
+        item.classList.add('active');
+
+        currentDocType = item.getAttribute('data-doc-type') || 'work-standard';
+        setDetail(currentDocType);
+      });
+    });
+
+    // ===== [열기] 버튼 동작 =====
+    const btnOpen = document.getElementById('btnOpen');
+    if (btnOpen){
+      btnOpen.addEventListener('click', () => {
+        const info = detailMap[currentDocType];
+        if (!info) return;
+
+        const route = info.route || {};
+        const baseUrl = isWeldEquip ? route.weld : route.assembly;
+
+        // 라우트가 비었으면 아직 연결 안 된 상태
+        if (!baseUrl) {
+          alert(
+            '[' + equipName + '] / 유형: ' + (info.title || currentDocType) + '\n' +
+            '아직 연결된 경로가 없습니다.\n' +
+            '나중에 detailMap.' + currentDocType + '.route 에 URL을 채워 넣어 주세요.'
+          );
+          return;
+        }
+
+        const query =
+          '?equip=' + encodeURIComponent(equipName);
+
+        const url = baseUrl + query;
+
+        // 🔥 이제 새 탭으로 열린다
+        window.open(url, '_blank');
+      });
+    }
+
+    // 뒤로가기
+    const btnBack = document.getElementById('btnBack');
+    if (btnBack){
+      btnBack.addEventListener('click', () => {
+        if (window.history.length > 1) {
+          window.history.back();
+        } else {
+          window.location.href = 'index.html';
+        }
+      });
+    }
+  })();
+</script>
+
+</body>
+</html>

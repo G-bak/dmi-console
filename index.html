@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>공장 1동 레이아웃 – SVG</title>
+		<style>
+			.lane      { fill:#FFD300; }
+			.machine   { fill:#FDFDE8; stroke:#D4D68F; stroke-width:1.2; }
+			.greyRack  { fill:#959AA4; stroke:#6C727B; stroke-width:0.9; }
+			.blueBox   { fill:#2456A6; stroke:#173462; stroke-width:0.9; }
+			.seat      { fill:#D26E23; stroke:#8F3E07; stroke-width:0.9; }
+			.convBody  { fill:#BFC5CE; stroke:#828892; stroke-width:1.2; }
+			.convBelt  { fill:#A5ABB4; }
+			.convEnd   { fill:#2AA35D; }
+			.truckBody { fill:#FEFAF5; stroke:#C9B8A0; stroke-width:1.4; }
+			.truckCab  { fill:#F4D0A1; stroke:#C79A60; stroke-width:1.1; }
+		</style>
+    <style>
+        *{box-sizing:border-box;margin:0;padding:0;}
+        body{
+            min-height:100vh;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            background:#555;
+            font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+						overflow: hidden;
+        }
+        /* 1600×900 고정, 16:9 */
+        .layout-wrap{
+            width:100%;
+            max-width:1600px;
+            aspect-ratio:676 / 508;
+        }
+        .layout-wrap svg{
+            width:100%;
+            height:100%;
+            display:block;
+        }
+        .lane{ fill:#ffd300; }
+        .machine{
+            fill:#fdfde8;
+            stroke:#d4d68f;
+            stroke-width:2;
+        }
+        .greyRack{
+            fill:#959aa4;
+            stroke:#6c727b;
+            stroke-width:1.5;
+        }
+        .blueBox{
+            fill:#2456a6;
+            stroke:#173462;
+            stroke-width:1.5;
+        }
+        .seat{
+            fill:#d26e23;
+            stroke:#8f3e07;
+            stroke-width:1.5;
+        }
+        .conveyor{
+            fill:#bfc5ce;
+            stroke:#828892;
+            stroke-width:2;
+        }
+        .conveyor-belt{ fill:#a5abb4; }
+        .convEnd{ fill:#2aa35d; }
+
+        .truck-body{
+            fill:#fefaf5;
+            stroke:#c9b8a0;
+            stroke-width:2.5;
+        }
+        .truck-cabin{
+            fill:#f4d0a1;
+            stroke:#c79a60;
+            stroke-width:2;
+        }
+        .board{
+            position:fixed; inset:0;
+            width:100vw; height:100vh;
+            display:block;
+            background: linear-gradient(to bottom, #292929 0%, #0D0D0D 100%);
+        }
+				.robot-label {
+					pointer-events: none;
+					font-size: 9px;                       /* 살짝 더 작게 */
+					font-weight: 800;                     /* 너무 두껍지 않게 */
+					letter-spacing: 0.06em;               /* CAD 느낌 자간 살짝 */
+					fill: #1e293b;                        /* 너무 진하지 않은 딥블루 계열 */
+					text-anchor: middle;
+					dominant-baseline: central;
+					font-family:
+						"Consolas",
+						"Roboto Mono",
+						"DM Mono",
+						"Courier New",
+						monospace;                          /* 도면 같은 모노스페이스 계열 */
+					paint-order: stroke;                  /* stroke가 있으면 글자 안 가려지게 */
+				}     
+				#svgTooltip {
+					position: fixed;
+					padding: 6px 10px;
+					font-size: 16px;
+					border-radius: 4px;
+					background: rgba(15, 23, 42, 0.96); /* 어두운 남색 */
+					color: #e5e7eb;
+					box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+					pointer-events: none;
+					opacity: 0;
+					transform: translate(-50%, -130%);
+					transition: opacity 0.08s ease-out;
+					white-space: nowrap;
+					z-index: 9999;
+					font-family:
+						"Consolas",
+						"Roboto Mono",
+						"DM Mono",
+						"Courier New",
+						monospace;
+				}				
+				.vtext {
+					font-family: 'Segoe UI', sans-serif;
+					font-size: 6.5px;
+					font-weight: 500;
+					fill: #ffffff;
+					writing-mode: sideways-lr;  /* ← 세로쓰기 핵심 */
+					text-anchor: middle;       /* 중심 정렬 */
+					dominant-baseline: middle; /* 중심 정렬 */
+					pointer-events: none;      /* 클릭 방해 안됨 */
+					letter-spacing: 0.05em;
+					text-transform: uppercase;
+				}			
+				.text {
+					font-family: 'Segoe UI', sans-serif;
+					font-size: 7px;
+					font-weight: 500;
+					fill: #ffffff;
+					text-anchor: middle;       /* 중심 정렬 */
+					dominant-baseline: middle; /* 중심 정렬 */
+					pointer-events: none;      /* 클릭 방해 안됨 */
+					letter-spacing: 0.05em;
+					text-transform: uppercase;
+				}			
+    </style>
+</head>
+<body>
+<div class="layout-wrap">
+<svg class="board" width="676" height="508" viewBox="0 0 676 508"
+     xmlns="http://www.w3.org/2000/svg">
+
+  <defs>
+    <linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#EEF3FF"/>
+      <stop offset="40%" stop-color="#DDE4F6"/>
+      <stop offset="100%" stop-color="#CCD4EA"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 바닥 BG -->
+  <polygon fill="#555555" points="0,0 676,0 676,508 0,508" />
+
+  <!-- 내부 바닥 -->
+  <polygon fill="url(#floorGrad)" stroke="#A5A8B0" stroke-width="6" points="6,6 670,6 670,502 6,502" />
+
+
+
+  <!-- 중앙 노란 라인 -->
+  <polygon class="lane" points="20,198 656,198 656,202 20,202" />
+  <polygon class="lane" points="20,228 656,228 656,232 20,232" />
+
+  <!-- ==================== 3. 상단 왼쪽 컨베이어 ==================== -->
+
+  <!-- 3-1: 컨베이어 1 (기준) -->
+  <polygon class="convBody" points="69,61 139,61 139,80 69,80" />
+  <polygon class="convBelt" points="74,65 134,65 134,76 74,76" />
+  <polygon class="convEnd"  points="74,65 88,65 88,76 74,76" />
+
+  <!-- 3-2: 컨베이어 2 (3-1을 y만 +44 한 버전) -->
+  <polygon class="convBody" points="69,105 139,105 139,124 69,124" />
+  <polygon class="convBelt" points="74,109 134,109 134,120 74,120" />
+  <polygon class="convEnd"  points="74,109 88,109 88,120 74,120" />
+
+	<!-- ==================== 4. 상단 blueBox 4×5 ==================== -->
+
+	<!-- 1행 (y 중앙: 44) -->
+	<g>
+		<polygon class="blueBox" data-name="SV LH, RH 확관" points="202,36 232,36 232,52 202,52" />
+		<text x="216.5" y="45" class="text" dx="1">SV 확관</text>
+	</g>
+	<!-- <g>
+		<polygon class="blueBox" data-name="SV RH 확관" points="220,36 232,36 232,52 220,52" />
+		<text x="226" y="44" class="vtext" dx="1">SV</text>
+	</g> -->
+	<g>
+		<polygon class="blueBox" data-name="1라인 LH 확관" points="256,36 268,36 268,52 256,52" />
+		<text x="262" y="44" class="vtext" dx="1">1-1</text>
+	</g>
+	<g>
+		<polygon class="blueBox" data-name="2라인 LH 확관" points="274,36 286,36 286,52 274,52" />
+		<text x="280" y="44" class="vtext" dx="1">2-1</text>
+	</g>
+	<g>
+		<polygon class="blueBox" data-name="3라인 RH 확관" points="304,36 316,36 316,52 304,52" />
+		<text x="310" y="44" class="vtext" dx="1">3-1</text>
+	</g>
+
+	<!-- 2행 (y 중앙: 69) -->
+	<g>
+		<polygon class="blueBox" data-name="SV LH 쿠션 틸트아세이 조립" points="202,61 214,61 214,77 202,77" />
+		<text x="208" y="69" class="vtext" dx="1">SV</text>
+	</g>
+	<g>
+		<polygon class="blueBox" data-name="SV RH 쿠션 틸트아세이 조립" points="220,61 232,61 232,77 220,77" />
+		<text x="226" y="69" class="vtext" dx="1">SV</text>
+	</g>
+	<g>
+		<polygon class="blueBox" data-name="1라인 LH 프런트 파이프 조립" points="256,61 268,61 268,77 256,77" />
+		<text x="262" y="69" class="vtext" dx="1">1-2</text>
+	</g>
+	<g>
+		<polygon class="blueBox" data-name="2라인 LH 프런트 파이프 조립" points="274,61 286,61 286,77 274,77" />
+		<text x="280" y="69" class="vtext" dx="1">2-2</text>
+	</g>
+	<g>
+		<polygon class="blueBox" data-name="3라인 RH 프런트 파이프 조립" points="304,61 316,61 316,77 304,77" />
+		<text x="310" y="69" class="vtext" dx="1">3-2</text>
+	</g>
+
+	<!-- 3행 (y 중앙: 94) -->
+	<g>
+		<polygon class="blueBox" data-name="SV LH 쿠션 하이트 모터 조립" points="202,86 214,86 214,102 202,102" />
+		<text x="208" y="94" class="vtext" dx="1">SV</text>
+	</g>
+	<g>
+		<polygon class="blueBox" data-name="SV RH 쿠션 하이트 모터 조립" points="220,86 232,86 232,102 220,102" />
+		<text x="226" y="94" class="vtext" dx="1">SV</text>
+	</g>
+	<g>
+		<polygon class="blueBox" data-name="1라인 LH 쿠션 하이트 모터 조립" points="256,86 268,86 268,102 256,102" />
+		<text x="262" y="94" class="vtext" dx="1">1-3</text>
+	</g>
+	<g>
+		<polygon class="blueBox" data-name="2라인 LH 쿠션 하이트 모터 조립" points="274,86 286,86 286,102 274,102" />
+		<text x="280" y="94" class="vtext" dx="1">2-3</text>
+	</g>
+	<g>
+		<polygon class="blueBox" data-name="3라인 RH 쿠션 하이트 모터 조립" points="304,86 316,86 316,102 304,102" />
+		<text x="310" y="94" class="vtext" dx="1">3-3</text>
+	</g>
+
+	<!-- 4행 (y 중앙: 119) -->
+	<g>
+		<polygon class="blueBox" data-name="SV LH 쿠션 틸트 모터 조립" points="202,111 214,111 214,127 202,127" />
+		<text x="208" y="119" class="vtext" dx="1">SV</text>
+	</g>
+	<g>
+		<polygon class="blueBox" data-name="SV RH 쿠션 틸트 모터 조립" points="220,111 232,111 232,127 220,127" />
+		<text x="226" y="119" class="vtext" dx="1">SV</text>
+	</g>	
+	<g>
+		<polygon class="blueBox" data-name="1라인 LH 쿠션 틸트 모터 조립" points="256,111 268,111 268,127 256,127" />
+		<text x="262" y="119" class="vtext" dx="1">1-4</text>
+	</g>
+	<g>
+		<polygon class="blueBox" data-name="2라인 LH 쿠션 틸트 모터 조립" points="274,111 286,111 286,127 274,127" />
+		<text x="280" y="119" class="vtext" dx="1">2-4</text>
+	</g>
+	<g>
+		<polygon class="blueBox" data-name="3라인 RH 쿠션 틸트 모터 조립" points="304,111 316,111 316,127 304,127" />
+		<text x="310" y="119" class="vtext" dx="1">3-4</text>
+	</g>
+
+	<!-- 5행 (y 중앙: 144) -->
+	<g>
+		<polygon class="blueBox" data-name="SV LH 쿠션 판넬 조립" points="202,136 214,136 214,152 202,152" />
+		<text x="208" y="144" class="vtext" dx="1">SV</text>
+	</g>
+	<g>
+		<polygon class="blueBox" data-name="SV RH 쿠션 판넬 조립" points="220,136 232,136 232,152 220,152" />
+		<text x="226" y="144" class="vtext" dx="1">SV</text>
+	</g>
+	<g>
+		<polygon class="blueBox" data-name="1라인 LH 쿠션 판넬 조립" points="256,136 268,136 268,152 256,152" />
+		<text x="262" y="144" class="vtext" dx="1">1-5</text>
+	</g>
+	<g>
+		<polygon class="blueBox" data-name="2라인 LH 쿠션 판넬 조립" points="274,136 286,136 286,152 274,152" />
+		<text x="280" y="144" class="vtext" dx="1">2-5</text>
+	</g>
+	<g>
+		<polygon class="blueBox" data-name="3라인 RH 쿠션 판넬 조립" points="304,136 316,136 316,152 304,152" />
+		<text x="310" y="144" class="vtext" dx="1">3-5</text>
+	</g>
+
+	<!-- 6행 (y 중앙: 169.5) -->
+	<g>
+		<polygon class="blueBox" data-name="SV LH PAD 부착" points="202,162 214,162 214,177 202,177" />
+		<text x="208" y="169.5" class="vtext" dx="1">SV</text>
+	</g>
+	<g>
+		<polygon class="blueBox" data-name="SV RH PAD 부착" points="220,162 232,162 232,177 220,177" />
+		<text x="226" y="169.5" class="vtext" dx="1">SV</text>
+	</g>
+	<g>
+		<polygon class="blueBox" data-name="1라인 LH PAD 부착" points="256,162 268,162 268,177 256,177" />
+		<text x="262" y="169.5" class="vtext" dx="1">1-6</text>
+	</g>
+	<g>
+		<polygon class="blueBox" data-name="2라인 LH PAD 부착" points="274,162 286,162 286,177 274,177" />
+		<text x="280" y="169.5" class="vtext" dx="1">2-6</text>
+	</g>
+	<g>
+		<polygon class="blueBox" data-name="3라인 RH PAD 부착" points="304,162 316,162 316,177 304,177" />
+		<text x="310" y="169.5" class="vtext" dx="1">3-6</text>
+	</g>
+
+
+  <!-- ==================== 5. U자 컨베이어 ==================== -->
+
+  <!-- 좌측 (기준에 정확히 맞춰 정렬 완료) -->
+  <polygon class="convBody" points="375,28 391,28 391,164 375,164" />
+  <polygon class="convBelt" points="378,34 388,34 388,158 378,158" />
+  <polygon class="convEnd"  points="378,31 388,31 388,42 378,42" />
+  <polygon class="convEnd"  points="378,150 388,150 388,161 378,161" />
+
+  <!-- 우측 (좌측과 동일 간격 적용) -->
+  <polygon class="convBody" points="408,28 424,28 424,164 408,164" />
+  <polygon class="convBelt" points="411,34 421,34 421,158 411,158" />
+  <polygon class="convEnd"  points="411,31 421,31 421,42 411,42" />
+  <polygon class="convEnd"  points="411,150 421,150 421,161 411,161" />
+
+  <!-- ==================== 6. 트럭 ==================== -->
+  <polygon class="truckBody" points="488,5 488,35 631,35 631,5" />
+  <polygon class="truckCab"  points="601,35 629,35 629,39 601,39" />
+
+  <!-- ==================== 7. 의자 5×5 ==================== -->
+
+  <!-- 1행 -->
+  <polygon class="seat" points="494,63 504,63 504,83 494,83" />
+  <polygon class="seat" points="520.5,63 530.5,63 530.5,83 520.5,83" />
+  <polygon class="seat" points="547,63 557,63 557,83 547,83" />
+  <polygon class="seat" points="573.5,63 583.5,63 583.5,83 573.5,83" />
+  <polygon class="seat" points="600,63 610,63 610,83 600,83" />
+
+  <!-- 2행 -->
+  <polygon class="seat" points="494,87 504,87 504,107 494,107" />
+  <polygon class="seat" points="520.5,87 530.5,87 530.5,107 520.5,107" />
+  <polygon class="seat" points="547,87 557,87 557,107 547,107" />
+  <polygon class="seat" points="573.5,87 583.5,87 583.5,107 573.5,107" />
+  <polygon class="seat" points="600,87 610,87 610,107 600,107" />
+
+  <!-- 3행 -->
+  <polygon class="seat" points="494,111 504,111 504,131 494,131" />
+  <polygon class="seat" points="520.5,111 530.5,111 530.5,131 520.5,131" />
+  <polygon class="seat" points="547,111 557,111 557,131 547,131" />
+  <polygon class="seat" points="573.5,111 583.5,111 583.5,131 573.5,131" />
+  <polygon class="seat" points="600,111 610,111 610,131 600,131" />
+
+  <!-- 4행 -->
+  <polygon class="seat" points="494,135 504,135 504,155 494,155" />
+  <polygon class="seat" points="520.5,135 530.5,135 530.5,155 520.5,155" />
+  <polygon class="seat" points="547,135 557,135 557,155 547,155" />
+  <polygon class="seat" points="573.5,135 583.5,135 583.5,155 573.5,155" />
+  <polygon class="seat" points="600,135 610,135 610,155 600,155" />
+
+  <!-- 5행 -->
+  <polygon class="seat" points="494,159 504,159 504,179 494,179" />
+  <polygon class="seat" points="520.5,159 530.5,159 530.5,179 520.5,179" />
+  <polygon class="seat" points="547,159 557,159 557,179 547,179" />
+  <polygon class="seat" points="573.5,159 583.5,159 583.5,179 573.5,179" />
+  <polygon class="seat" points="600,159 610,159 610,179 600,179" />
+
+
+	<!-- ==================== 8. 하단 왼쪽 2열 × 7 ==================== -->
+
+	<!-- 열1 (위로 17px 이동) -->
+	<polygon class="machine" points="40,263 66,263 66,290 40,290" />
+	<text class="robot-label" x="53" y="276.5">R-45</text>
+
+	<polygon class="machine" points="40,297 66,297 66,324 40,324" />
+	<text class="robot-label" x="53" y="310.5">R-44</text>
+
+	<polygon class="machine" points="40,331 66,331 66,358 40,358" />
+	<text class="robot-label" x="53" y="344.5">R-43</text>
+
+	<polygon class="machine" points="40,365 66,365 66,392 40,392" />
+	<text class="robot-label" x="53" y="378.5">R-42</text>
+
+	<polygon class="machine" points="40,399 66,399 66,426 40,426" />
+	<text class="robot-label" x="53" y="412.5">R-41</text>
+
+	<polygon class="machine" points="40,433 66,433 66,460 40,460" />
+	<text class="robot-label" x="53" y="446.0">R-40</text>
+
+
+	<!-- 열2 (위로 17px 이동) -->
+	<polygon class="machine" points="150,265 176,265 176,292 150,292" />
+	<text class="robot-label" x="163" y="278.5">R-32</text>
+
+	<polygon class="machine" points="150,299 176,299 176,326 150,326" />
+	<text class="robot-label" x="163" y="312.5">R-33</text>
+
+	<polygon class="machine" points="150,333 176,333 176,360 150,360" />
+	<text class="robot-label" x="163" y="346.5">R-34</text>
+
+	<polygon class="machine" points="150,367 176,367 176,394 150,394" />
+	<text class="robot-label" x="163" y="380.5">R-35</text>
+
+	<polygon class="machine" points="150,401 176,401 176,428 150,428" />
+	<text class="robot-label" x="163" y="414.5">R-36</text>
+
+	<polygon class="machine" points="150,435 176,435 176,462 150,462" />
+	<text class="robot-label" x="163" y="448.5">R-37</text>
+
+
+	<!-- ==================== 9. 하단 중앙 2열 × 7 ==================== -->
+
+	<!-- 열1 (위로 17px 이동) -->
+	<polygon class="machine" points="187,265 213,265 213,292 187,292" />
+	<text class="robot-label" x="200" y="278.5">R-31</text>
+
+	<polygon class="machine" points="187,299 213,299 213,326 187,326" />
+	<text class="robot-label" x="200" y="312.5">R-30</text>
+
+	<polygon class="machine" points="187,333 213,333 213,360 187,360" />
+	<text class="robot-label" x="200" y="346.5">R-29</text>
+
+	<polygon class="machine" points="187,367 213,367 213,394 187,394" />
+	<text class="robot-label" x="200" y="380.5">R-28</text>
+
+	<polygon class="machine" points="187,401 213,401 213,428 187,428" />
+	<text class="robot-label" x="200" y="414.5">R-27</text>
+
+	<polygon class="machine" points="187,435 213,435 213,462 187,462" />
+	<text class="robot-label" x="200" y="448.5">R-26</text>
+
+
+	<!-- 열2 (위로 17px 이동) -->
+	<polygon class="machine" points="378,265 404,265 404,292 378,292" />
+	<text class="robot-label" x="391" y="278.5">R-15</text>
+
+	<polygon class="machine" points="378,299 404,299 404,326 378,326" />
+	<text class="robot-label" x="391" y="312.5">R-16</text>
+
+	<polygon class="machine" points="378,333 404,333 404,360 378,360" />
+	<text class="robot-label" x="391" y="346.5">R-17</text>
+
+	<polygon class="machine" points="378,367 404,367 404,394 378,394" />
+	<text class="robot-label" x="391" y="380.5">R-18</text>
+
+	<polygon class="machine" points="378,401 404,401 404,428 378,428" />
+	<text class="robot-label" x="391" y="414.5">R-19</text>
+
+	<polygon class="machine" points="378,435 404,435 404,462 378,462" />
+	<text class="robot-label" x="391" y="448.5">R-20</text>
+
+
+	<!-- ==================== 10. 하단 오른쪽 2열 × 7 ==================== -->
+
+	<!-- 열1 + 로봇 라벨 -->
+	<polygon class="machine" points="415,265 441,265 441,292 415,292" />
+	<text class="robot-label" x="428" y="278.5">R-14</text>
+
+	<polygon class="machine" points="415,299 441,299 441,326 415,326" />
+	<text class="robot-label" x="428" y="312.5">R-13</text>
+
+	<polygon class="machine" points="415,333 441,333 441,360 415,360" />
+	<text class="robot-label" x="428" y="346.5">R-12</text>
+
+	<polygon class="machine" points="415,367 441,367 441,394 415,394" />
+	<text class="robot-label" x="428" y="380.5">R-11</text>
+
+	<polygon class="machine" points="415,401 441,401 441,428 415,428" />
+	<text class="robot-label" x="428" y="414.5">R-10</text>
+
+	<polygon class="machine" points="415,435 441,435 441,462 415,462" />
+	<text class="robot-label" x="428" y="448.5">R-9</text>
+
+
+	<!-- ==================== 열2 + 빈 라벨 (반만 내려 조정) ==================== -->
+
+	<polygon class="machine" points="528,265 554,265 554,292 528,292" />
+	<text class="robot-label" x="541" y="278.5">R-1</text>
+
+	<polygon class="machine" points="528,299 554,299 554,326 528,326" />
+	<text class="robot-label" x="541" y="312.5">R-2</text>
+
+	<polygon class="machine" points="528,333 554,333 554,360 528,360" />
+	<text class="robot-label" x="541" y="346.5">R-3</text>
+
+	<polygon class="machine" points="528,367 554,367 554,394 528,394" />
+	<text class="robot-label" x="541" y="380.5">R-4</text>
+
+	<polygon class="machine" points="528,401 554,401 554,428 528,428" />
+	<text class="robot-label" x="541" y="414.5">R-5</text>
+
+	<polygon class="machine" points="528,435 554,435 554,462 528,462" />
+	<text class="robot-label" x="541" y="448.5">R-6</text>
+
+
+	<!-- ==================== 11. 파란박스 하단 중앙 2열 × 8 ==================== -->
+
+	<!-- ========== 열 1 (중앙 조립기 1~8, MV~GN7 랜덤) ========== -->
+	<g>
+		<polygon class="blueBox" data-name="중앙 조립기 1"
+			points="282.0,272.5 294.0,272.5 294.0,287.5 282.0,287.5" />
+		<text x="288" y="280" class="vtext" dx="1"></text>
+	</g>
+
+	<g>
+		<polygon class="blueBox" data-name="중앙 조립기 2"
+			points="282.0,294.5 294.0,294.5 294.0,309.5 282.0,309.5" />
+		<text x="288" y="302" class="vtext" dx="1"></text>
+	</g>
+
+	<g>
+		<polygon class="blueBox" data-name="중앙 조립기 3"
+			points="282.0,316.5 294.0,316.5 294.0,331.5 282.0,331.5" />
+		<text x="288" y="324" class="vtext" dx="1"></text>
+	</g>
+
+	<g>
+		<polygon class="blueBox" data-name="중앙 조립기 4"
+			points="282.0,338.5 294.0,338.5 294.0,353.5 282.0,353.5" />
+		<text x="288" y="346" class="vtext" dx="1"></text>
+	</g>
+
+	<g>
+		<polygon class="blueBox" data-name="중앙 조립기 5"
+			points="282.0,360.5 294.0,360.5 294.0,375.5 282.0,375.5" />
+		<text x="288" y="368" class="vtext" dx="1"></text>
+	</g>
+
+	<g>
+		<polygon class="blueBox" data-name="중앙 조립기 6"
+			points="282.0,382.5 294.0,382.5 294.0,397.5 282.0,397.5" />
+		<text x="288" y="390" class="vtext" dx="1"></text>
+	</g>
+
+	<!-- <g>
+		<polygon class="blueBox" data-name="중앙 조립기 7"
+			points="282.0,404.5 294.0,404.5 294.0,419.5 282.0,419.5" />
+		<text x="288" y="412" class="vtext" dx="1"></text>
+	</g> -->
+
+	<g>
+		<polygon class="blueBox" data-name="중앙 조립기 8"
+			points="282.0,426.5 294.0,426.5 294.0,441.5 282.0,441.5" />
+		<text x="288" y="434" class="vtext" dx="1"></text>
+	</g>
+
+	<!-- ========== 열 2 (중앙 조립기 9~16, ME~SV 랜덤) ========== -->
+
+	<g>
+		<polygon class="blueBox" data-name="중앙 조립기 9"
+			points="300.0,272.5 312.0,272.5 312.0,287.5 300.0,287.5" />
+		<text x="306" y="280" class="vtext" dx="1"></text>
+	</g>
+
+	<g>
+		<polygon class="blueBox" data-name="중앙 조립기 10"
+			points="300.0,294.5 312.0,294.5 312.0,309.5 300.0,309.5" />
+		<text x="306" y="302" class="vtext" dx="1"></text>
+	</g>
+
+	<g>
+		<polygon class="blueBox" data-name="중앙 조립기 11"
+			points="300.0,316.5 312.0,316.5 312.0,331.5 300.0,331.5" />
+		<text x="306" y="324" class="vtext" dx="1"></text>
+	</g>
+
+	<g>
+		<polygon class="blueBox" data-name="중앙 조립기 12"
+			points="300.0,338.5 312.0,338.5 312.0,353.5 300.0,353.5" />
+		<text x="306" y="346" class="vtext" dx="1"></text>
+	</g>
+
+	<g>
+		<polygon class="blueBox" data-name="중앙 조립기 13"
+			points="300.0,360.5 312.0,360.5 312.0,375.5 300.0,375.5" />
+		<text x="306" y="368" class="vtext" dx="1"></text>
+	</g>
+
+	<g>
+		<polygon class="blueBox" data-name="중앙 조립기 14"
+			points="300.0,382.5 312.0,382.5 312.0,397.5 300.0,397.5" />
+		<text x="306" y="390" class="vtext" dx="1"></text>
+	</g>
+
+	<g>
+		<polygon class="blueBox" data-name="중앙 조립기 15"
+			points="300.0,404.5 312.0,404.5 312.0,419.5 300.0,419.5" />
+		<text x="306" y="412" class="vtext" dx="1"></text>
+	</g>
+
+	<g>
+		<polygon class="blueBox" data-name="중앙 조립기 16"
+			points="300.0,426.5 312.0,426.5 312.0,441.5 300.0,441.5" />
+		<text x="306" y="434" class="vtext" dx="1"></text>
+	</g>
+
+
+	<!-- ==================== 12. 파란박스 하단 오른쪽 1열 × 8 ==================== -->
+
+	<g>
+		<polygon class="blueBox" data-name="우측 조립기 1" points="602,272.5 614,272.5 614,287.5 602,287.5" />
+		<text x="608" y="280" class="vtext" dx="1"></text>
+	</g>
+
+	<g>
+		<polygon class="blueBox" data-name="우측 조립기 2" points="602,294.5 614,294.5 614,309.5 602,309.5" />
+		<text x="608" y="302" class="vtext" dx="1"></text>
+	</g>
+
+	<g>
+		<polygon class="blueBox" data-name="우측 조립기 3" points="602,316.5 614,316.5 614,331.5 602,331.5" />
+		<text x="608" y="324" class="vtext" dx="1"></text>
+	</g>
+
+	<g>
+		<polygon class="blueBox" data-name="우측 조립기 4" points="602,338.5 614,338.5 614,353.5 602,353.5" />
+		<text x="608" y="346" class="vtext" dx="1"></text>
+	</g>
+
+	<g>
+		<polygon class="blueBox" data-name="우측 조립기 5" points="602,360.5 614,360.5 614,375.5 602,375.5" />
+		<text x="608" y="368" class="vtext" dx="1"></text>
+	</g>
+
+	<g>
+		<polygon class="blueBox" data-name="우측 조립기 6" points="602,382.5 614,382.5 614,397.5 602,397.5" />
+		<text x="608" y="390" class="vtext" dx="1"></text>
+	</g>
+
+	<g>
+		<polygon class="blueBox" data-name="우측 조립기 7" points="602,404.5 614,404.5 614,419.5 602,419.5" />
+		<text x="608" y="412" class="vtext" dx="1"></text>
+	</g>
+
+	<g>
+		<polygon class="blueBox" data-name="우측 조립기 8" points="602,426.5 614,426.5 614,441.5 602,441.5" />
+		<text x="608" y="434" class="vtext" dx="1"></text>
+	</g>
+
+
+	<!-- ==================== 13. 하단 9개 일렬 ==================== -->
+
+	<!-- 맨 앞 두 개: 왼쪽 2열 사이로 이동 -->
+	<polygon class="machine" points="80,469 106,469 106,496 80,496" />
+	<text class="robot-label" x="93" y="482.5">R-39</text>
+
+	<polygon class="machine" points="110,469 136,469 136,496 110,496" />
+	<text class="robot-label" x="123" y="482.5">R-38</text>
+
+	<!-- 하단 중앙 5개 (machine 기본 사이즈, 간격 4px 적용) -->
+	<polygon class="machine" points="223,469 249,469 249,496 223,496" />
+	<text class="robot-label" x="236" y="482.5">R-25</text>
+
+	<polygon class="machine" points="253,469 279,469 279,496 253,496" />
+	<text class="robot-label" x="266" y="482.5">R-24</text>
+
+	<polygon class="machine" points="283,469 309,469 309,496 283,496" />
+	<text class="robot-label" x="296" y="482.5">R-23</text>
+
+	<polygon class="machine" points="313,469 339,469 339,496 313,496" />
+	<text class="robot-label" x="326" y="482.5">R-22</text>
+
+	<polygon class="machine" points="343,469 369,469 369,496 343,496" />
+	<text class="robot-label" x="356" y="482.5">R-21</text>
+
+	<!-- 하단 오른쪽 2열 사이 중앙 2개 -->
+	<polygon class="machine" points="457,469 483,469 483,496 457,496" />
+	<text class="robot-label" x="470" y="482.5">R-8</text>
+
+	<polygon class="machine" points="487,469 513,469 513,496 487,496" />
+	<text class="robot-label" x="500" y="482.5">R-7</text>
+
+</svg>
+
+</div>
+
+<div id="svgTooltip"></div>
+
+<script>
+	const tooltip = document.getElementById('svgTooltip');
+
+	// ===== 1) 파란 박스(.blueBox) 툴팁 유지 =====
+	if (tooltip) {
+		const boxes = document.querySelectorAll('.blueBox[data-name]');
+
+		boxes.forEach(box => {
+			const name = box.getAttribute('data-name');
+			if (!name) return;
+
+			box.addEventListener('mouseenter', () => {
+				tooltip.textContent = name;
+				tooltip.style.opacity = '1';
+			});
+
+			box.addEventListener('mousemove', (e) => {
+				const offsetX = 0;
+				const offsetY = -8;
+				tooltip.style.left = (e.clientX + offsetX) + 'px';
+				tooltip.style.top = (e.clientY + offsetY) + 'px';
+			});
+
+			box.addEventListener('mouseleave', () => {
+				tooltip.style.opacity = '0';
+			});
+		});
+	}
+
+	// ===== 2) 설비 클릭 시 다른 페이지로 이동 =====
+	// 설비: 파란박스(.blueBox) + 로봇/기계(.machine)
+	const EQUIP_SELECTOR = '.blueBox, .machine';
+	const equipElements = document.querySelectorAll(EQUIP_SELECTOR);
+
+	equipElements.forEach((el, idx) => {
+		// 설비 이름 결정 로직
+		// 1) data-name 존재하면 우선 사용 (파란박스)
+		// 2) data-equip 있으면 사용
+		// 3) 바로 뒤에 붙은 <text> 요소의 내용을 사용 (R-1, R-2 등)
+		// 4) 그래도 없으면 EQUIP-번호 형태
+		let label =
+			el.getAttribute('data-name') ||
+			el.getAttribute('data-equip') ||
+			'';
+
+		if (!label) {
+			const sib = el.nextElementSibling;
+			if (sib && sib.tagName.toLowerCase() === 'text') {
+				label = (sib.textContent || '').trim();
+			}
+		}
+
+		if (!label) {
+			label = 'EQUIP-' + (idx + 1);
+		}
+
+		// 마우스 오버 시 포인터 커서
+		el.style.cursor = 'pointer';
+
+		// 클릭 시 설비 선택 페이지로 이동
+		el.addEventListener('click', () => {
+			const params = new URLSearchParams({
+				equip: label
+			});
+			// 같은 폴더 안에 equip-menu.html 이 있다고 가정
+			window.location.href = 'equip-menu.html?' + params.toString();
+		});
+	});
+</script>
+
+</body>
+</html>
